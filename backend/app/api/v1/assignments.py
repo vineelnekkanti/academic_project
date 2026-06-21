@@ -3,6 +3,7 @@ from typing import Annotated
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +16,15 @@ from app.services.auth_service import get_current_verified_user
 from app.services.audit_service import log_event
 from app.core.rbac import assert_course_access
 from app.core.exceptions import ForbiddenError, NotFoundError
+
+
+class QuestionCreateBody(BaseModel):
+    title: str
+    body: str
+    question_type: str = "code"
+    language: str = "python"
+    starter_code: str | None = None
+    points: float = 10.0
 
 router = APIRouter(tags=["assignments"])
 CurrentUser = Annotated[User, Depends(get_current_verified_user)]
@@ -51,7 +61,7 @@ async def create_assignment(
     if body.rubric:
         _add_rubric(assignment.id, None, body.rubric, db)
 
-    await log_event(db, AuditAction.ASSIGNMENT_PUBLISHED, "assignment", str(assignment.id), current_user.id, course_id)
+    await log_event(db, AuditAction.COURSE_UPDATED, "assignment", str(assignment.id), current_user.id, course_id)
     return assignment
 
 
@@ -153,6 +163,53 @@ async def get_assignment(
         "created_at": assignment.created_at,
         "questions": questions,
         "rubric": rubric_payload,
+    }
+
+
+@router.post("/assignments/{assignment_id}/questions", status_code=201)
+async def add_question(
+    assignment_id: uuid.UUID,
+    body: "QuestionCreateBody",
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(Assignment).where(Assignment.id == assignment_id, Assignment.is_deleted == False))
+    assignment = result.scalar_one_or_none()
+    if not assignment:
+        raise NotFoundError("Assignment not found")
+    await assert_course_access(assignment.course_id, current_user, db)
+    if current_user.role not in (UserRole.PROFESSOR, UserRole.PLATFORM_ADMIN):
+        raise ForbiddenError("Only professors can add questions")
+
+    order_result = await db.execute(select(Question).where(Question.assignment_id == assignment_id))
+    existing = order_result.scalars().all()
+    order_index = len(existing)
+
+    question = Question(
+        assignment_id=assignment_id,
+        title=body.title,
+        body=body.body,
+        question_type=body.question_type,
+        language=body.language,
+        starter_code=body.starter_code,
+        points=body.points,
+        order_index=order_index,
+    )
+    db.add(question)
+    await db.flush()
+
+    # Update assignment total_points
+    assignment.total_points = sum(q.points for q in existing) + body.points
+
+    return {
+        "id": str(question.id),
+        "title": question.title,
+        "body": question.body,
+        "question_type": question.question_type,
+        "language": question.language,
+        "starter_code": question.starter_code,
+        "points": question.points,
+        "order_index": question.order_index,
     }
 
 

@@ -1,3 +1,4 @@
+import uuid
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 import re
 
@@ -48,7 +49,7 @@ class TokenResponse(BaseModel):
 
 
 class UserOut(BaseModel):
-    id: str
+    id: uuid.UUID
     email: str
     name: str
     zid: str | None

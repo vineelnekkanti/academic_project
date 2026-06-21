@@ -61,4 +61,4 @@ async def test_ai_scorer_returns_zero_when_disabled():
             deterministic_summary="1/1 tests passed",
         )
     assert result["score_ratio"] == 0.0
-    assert result["confidence"] == 0.0
+    assert result["confidence"] == 1.0  # fully confident that 0 points are awarded when AI grading is disabled

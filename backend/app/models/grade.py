@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime
 from enum import Enum
 from sqlalchemy import String, Text, Boolean, DateTime, Float, Enum as SAEnum, ForeignKey, JSON, Index
@@ -36,7 +36,7 @@ class Grade(Base):
     confidence: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)  # 0-1 scale
     ai_rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
     test_results: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # Detailed test pass/fail data
-    status: Mapped[GradeStatus] = mapped_column(SAEnum(GradeStatus), default=GradeStatus.PENDING, nullable=False)
+    status: Mapped[GradeStatus] = mapped_column(SAEnum(GradeStatus, native_enum=False, values_callable=lambda x: [e.value for e in x]), default=GradeStatus.PENDING, nullable=False)
     graded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     graded_by_model: Mapped[str | None] = mapped_column(String(50), nullable=True)  # AI model version used
@@ -101,7 +101,7 @@ class Appeal(Base):
     student_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     evidence_code: Mapped[str | None] = mapped_column(Text, nullable=True)
-    status: Mapped[AppealStatus] = mapped_column(SAEnum(AppealStatus), default=AppealStatus.SUBMITTED, nullable=False)
+    status: Mapped[AppealStatus] = mapped_column(SAEnum(AppealStatus, native_enum=False, values_callable=lambda x: [e.value for e in x]), default=AppealStatus.SUBMITTED, nullable=False)
     reviewer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     adjusted_score: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -113,3 +113,5 @@ class Appeal(Base):
     reviewer: Mapped["User | None"] = relationship("User", foreign_keys=[reviewer_id])
 
     __table_args__ = (Index("ix_appeals_status", "status"),)
+
+

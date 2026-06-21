@@ -137,7 +137,10 @@ async def submit_code(
     if assignment and assignment.due_at:
         now = datetime.now(timezone.utc)
         if now > assignment.due_at:
-            if assignment.course.late_submission_policy == "reject":
+            from app.models.course import Course
+            c_result = await db.execute(select(Course).where(Course.id == assignment.course_id))
+            course_obj = c_result.scalar_one_or_none()
+            if course_obj and course_obj.late_submission_policy == "reject":
                 raise ForbiddenError("Submission deadline has passed")
             is_late = True
 
@@ -182,6 +185,57 @@ async def _grade_async(submission_id: uuid.UUID):
         except Exception as exc:
             import logging
             logging.getLogger("academicode").error("Grading failed for %s: %s", submission_id, exc)
+
+
+@router.get("/questions/{question_id}/my-submissions", response_model=list[SubmissionOut])
+async def list_my_submissions_for_question(
+    question_id: uuid.UUID,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(Submission)
+        .where(Submission.question_id == question_id, Submission.student_id == current_user.id)
+        .order_by(Submission.submitted_at.desc())
+    )
+    return result.scalars().all()
+
+
+@router.get("/assignments/{assignment_id}/my-submissions")
+async def list_my_submissions_for_assignment(
+    assignment_id: uuid.UUID,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    q_result = await db.execute(
+        select(Question).where(Question.assignment_id == assignment_id).order_by(Question.order_index)
+    )
+    questions = q_result.scalars().all()
+    question_ids = [q.id for q in questions]
+
+    sub_result = await db.execute(
+        select(Submission)
+        .where(Submission.student_id == current_user.id, Submission.question_id.in_(question_ids))
+        .order_by(Submission.submitted_at.desc())
+    )
+    submissions = sub_result.scalars().all()
+
+    latest_by_question: dict = {}
+    for s in submissions:
+        qid = str(s.question_id)
+        if qid not in latest_by_question:
+            latest_by_question[qid] = s
+
+    return [
+        {
+            "question_id": str(qid),
+            "submission_id": str(s.id),
+            "state": s.state,
+            "submitted_at": s.submitted_at,
+            "attempt_number": s.attempt_number,
+        }
+        for qid, s in latest_by_question.items()
+    ]
 
 
 @router.get("/submissions/{submission_id}", response_model=SubmissionOut)

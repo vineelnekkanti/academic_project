@@ -100,7 +100,8 @@ def assert_platform_role(user: User, minimum: UserRole) -> None:
 
 def require_platform_role(minimum: UserRole) -> Callable:
     """FastAPI dependency factory that asserts a minimum platform role."""
-    def dependency(current_user: User = Depends(lambda: None)) -> User:
+    from app.services.auth_service import get_current_verified_user
+    def dependency(current_user: User = Depends(get_current_verified_user)) -> User:
         assert_platform_role(current_user, minimum)
         return current_user
     return dependency

@@ -117,9 +117,9 @@ async def publish_course(
 @router.post("/{course_id}/enroll/csv", status_code=201)
 async def bulk_enroll_csv(
     course_id: uuid.UUID,
-    file: UploadFile = File(...),
-    current_user: CurrentUser = Depends(get_current_verified_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    file: UploadFile = File(...),
 ):
     """
     CSV format: email,name,zid,role

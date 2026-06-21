@@ -20,10 +20,10 @@ def test_jwt_round_trip():
 
 def test_jwt_wrong_type_rejected():
     """A refresh token claim disguised as an access token must be rejected."""
-    import jwt as pyjwt
+    from jose import jwt as jose_jwt
     from app.config import get_settings
     settings = get_settings()
-    bad_token = pyjwt.encode(
+    bad_token = jose_jwt.encode(
         {"sub": "user-123", "type": "refresh"},
         settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,

@@ -1,6 +1,6 @@
 // Shared TypeScript types mirroring the backend Pydantic schemas
 
-export type UserRole = 'PLATFORM_ADMIN' | 'PROFESSOR' | 'TA' | 'STUDENT'
+export type UserRole = 'platform_admin' | 'professor' | 'ta' | 'student'
 
 export interface User {
   id: string
@@ -9,7 +9,7 @@ export interface User {
   zid?: string
   role: UserRole
   email_verified: boolean
-  created_at: string
+  created_at?: string
 }
 
 export interface TokenResponse {
@@ -20,19 +20,18 @@ export interface TokenResponse {
 
 export interface Course {
   id: string
-  professor_id: string
   code: string
   name: string
   term: string
   description?: string
-  status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'
+  status: 'draft' | 'active' | 'archived'
   default_language: string
-  enroll_code: string
+  enroll_code?: string
   late_submission_policy: string
   late_penalty_percent_per_day: number
   resubmission_policy: string
   appeal_window_days: number
-  created_at: string
+  created_at?: string
 }
 
 export interface Assignment {
@@ -45,7 +44,8 @@ export interface Assignment {
   due_at?: string
   max_attempts: number
   total_points: number
-  grading_confidence_threshold: number
+  grading_confidence_threshold?: number
+  language?: string
 }
 
 export interface Exam {
@@ -59,15 +59,15 @@ export interface Exam {
   duration_minutes: number
   total_points: number
   randomize_questions: boolean
-  show_hints: false
-  ai_tutor_enabled: false
+  show_hints: boolean
+  ai_tutor_enabled: boolean
 }
 
 export interface Question {
   id: string
   title: string
   body: string
-  question_type: 'CODE' | 'MULTIPLE_CHOICE' | 'FILL_IN_THE_BLANK'
+  question_type: 'code' | 'multiple_choice' | 'fill_in_the_blank'
   language?: string
   starter_code?: string
   points: number
@@ -102,11 +102,11 @@ export interface Grade {
     deterministic: TestResult[]
     ai_criteria: CriteriaScore[]
   }
-  status: 'PENDING' | 'IN_REVIEW' | 'APPROVED' | 'OVERRIDDEN' | 'RELEASED'
+  status: 'pending' | 'in_review' | 'approved' | 'overridden' | 'released'
 }
 
 export interface TestResult {
-  test_case_id: string
+  test_case_id?: string
   passed: boolean
   output?: string
   expected?: string
@@ -119,6 +119,79 @@ export interface CriteriaScore {
   earned: number
   max: number
   rationale?: string
+}
+
+export interface GradeDetail {
+  id: string
+  submission_id: string
+  total_score: number
+  max_score: number
+  confidence: number
+  status: string
+  ai_rationale?: string
+  test_results?: {
+    deterministic: TestResult[]
+    ai_criteria: CriteriaScore[]
+  }
+  graded_at: string
+  feedback?: string
+  manual_comment?: string
+}
+
+export interface AuditEvent {
+  id: string
+  action: string
+  resource_type: string
+  resource_id: string
+  actor_id?: string
+  course_id?: string
+  created_at: string
+  after_snapshot?: unknown
+}
+
+// ── Content system ─────────────────────────────────────────────────────────
+
+export interface CourseTemplate {
+  id: string
+  title: string
+  description?: string
+  subject: string
+  level: string
+  default_language: string
+  section_count: number
+}
+
+export interface ContentBlock {
+  id: string
+  lesson_id: string
+  block_type: 'markdown' | 'code' | 'heading'
+  content: string
+  language: string
+  order_index: number
+}
+
+export interface LessonSummary {
+  id: string
+  title: string
+  description?: string
+  estimated_minutes: number
+  order_index: number
+  block_count: number
+}
+
+export interface LessonFull extends LessonSummary {
+  section_id: string
+  blocks: ContentBlock[]
+  progress?: { started: boolean; completed: boolean } | null
+}
+
+export interface CourseSection {
+  id: string
+  course_id: string
+  title: string
+  description?: string
+  order_index: number
+  lessons: LessonSummary[]
 }
 
 export interface HintResponse {

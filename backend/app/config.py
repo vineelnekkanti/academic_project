@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # Code Sandbox
     sandbox_timeout_seconds: int = 30
     sandbox_memory_limit_mb: int = 128
+    sandbox_cpu_quota: float = 0.5
     python_runner_url: str = "http://localhost:8001"
     r_runner_url: str = "http://localhost:8002"
 

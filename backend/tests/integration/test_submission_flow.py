@@ -88,7 +88,7 @@ async def test_submission_triggers_grading(client, db_session, professor_user, s
         resp = await client.post(
             f"/api/v1/questions/{question.id}/submit",
             json={"code": "print('hello')", "language": "python"},
-            headers={"Authorization": f"Bearer {tokens.access_token}"},
+            headers={"Authorization": f"Bearer {tokens['access_token']}"},
         )
 
     assert resp.status_code == 201, resp.text

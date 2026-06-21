@@ -27,6 +27,7 @@ class SubmissionOut(BaseModel):
     question_id: uuid.UUID
     student_id: uuid.UUID
     course_id: uuid.UUID
+    code: str | None = None
     language: str
     attempt_number: int
     state: str
@@ -34,6 +35,7 @@ class SubmissionOut(BaseModel):
     is_late: bool
     execution_output: str | None
     execution_error: str | None
+    execution_time_ms: int | None = None
 
     class Config:
         from_attributes = True

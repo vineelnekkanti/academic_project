@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime
 from enum import Enum
 from sqlalchemy import String, Text, DateTime, Enum as SAEnum, ForeignKey, JSON, Index, Integer
@@ -37,7 +37,7 @@ class AuditEvent(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    action: Mapped[AuditAction] = mapped_column(SAEnum(AuditAction), nullable=False)
+    action: Mapped[AuditAction] = mapped_column(SAEnum(AuditAction, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False)
     resource_type: Mapped[str] = mapped_column(String(50), nullable=False)
     resource_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     course_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("courses.id", ondelete="SET NULL"), nullable=True)
@@ -95,3 +95,5 @@ class JobExecutionLog(Base):
     __table_args__ = (
         Index("ix_job_log_type_status", "job_type", "status"),
     )
+
+

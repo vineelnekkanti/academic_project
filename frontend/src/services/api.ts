@@ -1,6 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '@/store/auth'
-import type { TokenResponse, User, Course, Assignment, Exam, Submission, Grade, HintResponse, ExamSession } from '@/types'
+import type { TokenResponse, User, Course, Assignment, Exam, Submission, Grade, GradeDetail, HintResponse, ExamSession, Question, AuditEvent, CourseTemplate, CourseSection, LessonFull, ContentBlock } from '@/types'
 
 const api = axios.create({
   baseURL: '/api/v1',
@@ -91,6 +91,11 @@ export const assignmentsApi = {
   publish: (courseId: string, id: string) => api.post(`/courses/${courseId}/assignments/${id}/publish`),
 }
 
+// ── Questions ──────────────────────────────────────────────────────────────
+export const questionsApi = {
+  create: (assignmentId: string, data: object) => api.post<Question>(`/assignments/${assignmentId}/questions`, data),
+}
+
 // ── Exams ──────────────────────────────────────────────────────────────────
 export const examsApi = {
   list: (courseId: string) => api.get<Exam[]>(`/courses/${courseId}/exams`),
@@ -106,6 +111,8 @@ export const submissionsApi = {
   run: (questionId: string, code: string, language: string) =>
     api.post(`/questions/${questionId}/run`, { code, language, question_id: questionId }),
   get: (id: string) => api.get<Submission>(`/submissions/${id}`),
+  myForQuestion: (questionId: string) => api.get<Submission[]>(`/questions/${questionId}/my-submissions`),
+  myForAssignment: (assignmentId: string) => api.get<{ question_id: string; submission_id: string; state: string; submitted_at: string; attempt_number: number }[]>(`/assignments/${assignmentId}/my-submissions`),
 }
 
 // ── Grading ────────────────────────────────────────────────────────────────
@@ -116,10 +123,57 @@ export const gradingApi = {
     api.post(`/grading/grades/${gradeId}/override`, { new_score: newScore, reason }),
   releaseGrades: (courseId: string, assignmentId: string) =>
     api.post(`/grading/courses/${courseId}/assignments/${assignmentId}/release-grades`),
+  getSubmissionGrade: (submissionId: string) => api.get<GradeDetail>(`/grading/submissions/${submissionId}/grade`),
   submitAppeal: (gradeId: string, reason: string, evidenceCode?: string) =>
     api.post(`/grading/grades/${gradeId}/appeal`, { reason, evidence_code: evidenceCode }),
-  resolveAppeal: (appealId: string, resolutionNotes: string, adjustedScore?: number) =>
-    api.post(`/grading/appeals/${appealId}/resolve`, { resolution_notes: resolutionNotes, adjusted_score: adjustedScore }),
+  resolveAppeal: (appealId: string, status: string, resolutionNote: string, adjustedScore?: number) =>
+    api.post(`/grading/appeals/${appealId}/resolve`, { status, resolution_note: resolutionNote, adjusted_score: adjustedScore }),
+}
+
+// ── Content ────────────────────────────────────────────────────────────────
+export const contentApi = {
+  templates: () => api.get<CourseTemplate[]>('/templates'),
+  generateOutline: (courseId: string, body: { topic: string; level: string; weeks: number; language: string; template_id?: string }) =>
+    api.post<{ source: string; outline: { sections: unknown[] } }>(`/courses/${courseId}/generate-outline`, body),
+  applyOutline: (courseId: string, outline: { sections: unknown[] }) =>
+    api.post(`/courses/${courseId}/apply-outline`, { outline }),
+  sections: (courseId: string) => api.get<CourseSection[]>(`/courses/${courseId}/sections`),
+  createSection: (courseId: string, data: { title: string; description?: string }) =>
+    api.post<CourseSection>(`/courses/${courseId}/sections`, data),
+  updateSection: (sectionId: string, data: { title: string; description?: string }) =>
+    api.patch(`/sections/${sectionId}`, data),
+  deleteSection: (sectionId: string) => api.delete(`/sections/${sectionId}`),
+  createLesson: (sectionId: string, data: { title: string; description?: string; estimated_minutes?: number }) =>
+    api.post(`/sections/${sectionId}/lessons`, data),
+  getLesson: (lessonId: string) => api.get<LessonFull>(`/lessons/${lessonId}`),
+  updateLesson: (lessonId: string, data: { title: string; description?: string; estimated_minutes?: number }) =>
+    api.patch(`/lessons/${lessonId}`, data),
+  deleteLesson: (lessonId: string) => api.delete(`/lessons/${lessonId}`),
+  completeLesson: (lessonId: string) => api.post(`/lessons/${lessonId}/complete`),
+  saveBlocks: (lessonId: string, blocks: Partial<ContentBlock>[]) =>
+    api.put(`/lessons/${lessonId}/blocks`, { blocks }),
+  addBlock: (lessonId: string, block: Partial<ContentBlock>) =>
+    api.post<ContentBlock>(`/lessons/${lessonId}/blocks`, block),
+  updateBlock: (blockId: string, block: Partial<ContentBlock>) =>
+    api.patch<ContentBlock>(`/blocks/${blockId}`, block),
+  deleteBlock: (blockId: string) => api.delete(`/blocks/${blockId}`),
+  runBlock: (blockId: string, code: string, language: string) =>
+    api.post<{ output?: string; error?: string; execution_time_ms?: number }>(`/blocks/${blockId}/run`, { code, language }),
+  uploadContent: (courseId: string, file: File) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return api.post<{ sections: Record<string, unknown>[]; filename: string }>(`/courses/${courseId}/upload-content`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+}
+
+// ── Audit ──────────────────────────────────────────────────────────────────
+export const auditApi = {
+  list: (courseId?: string, limit = 50) => {
+    const params = courseId ? `?course_id=${courseId}&limit=${limit}` : `?limit=${limit}`
+    return api.get<AuditEvent[]>(`/audit/events${params}`)
+  },
 }
 
 // ── AI Tutor ────────────────────────────────────────────────────────────────
@@ -132,6 +186,13 @@ export const aiTutorApi = {
     hint_number: number
     is_exam: boolean
   }) => api.post<HintResponse>('/ai-tutor/hint', params),
+  lessonChat: (params: {
+    lesson_title: string
+    user_message: string
+    code_context?: string
+    error_context?: string
+    language?: string
+  }) => api.post<{ response: string }>('/ai-tutor/lesson-chat', params),
 }
 
 // ── Reports ─────────────────────────────────────────────────────────────────

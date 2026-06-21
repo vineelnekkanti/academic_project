@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, courses, assignments, submissions, grading, ai_tutor, reports, audit
+from app.api.v1 import auth, courses, assignments, submissions, grading, ai_tutor, reports, audit, content
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -12,3 +12,4 @@ api_router.include_router(grading.router)
 api_router.include_router(ai_tutor.router)
 api_router.include_router(reports.router)
 api_router.include_router(audit.router)
+api_router.include_router(content.router)

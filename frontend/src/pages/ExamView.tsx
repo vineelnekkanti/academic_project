@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import CodeEditor from '@/components/CodeEditor'
 import { examsApi, submissionsApi } from '@/services/api'
@@ -23,6 +23,9 @@ export default function ExamView() {
   const [submission, setSubmission] = useState<Submission | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [timeLeftSecs, setTimeLeftSecs] = useState<number | null>(null)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const autoSubmittedRef = useRef(false)
 
   useEffect(() => {
     if (!examId) return
@@ -49,6 +52,42 @@ export default function ExamView() {
 
   const questionId = useMemo(() => activeQuestion?.id, [activeQuestion])
 
+  const handleSubmit = useCallback(async () => {
+    if (!session || !questionId) return
+    setLoading(true)
+    try {
+      const res = await submissionsApi.submit(questionId, code, language)
+      setSubmission(res.data)
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      setError(detail ?? 'Submit failed')
+    } finally {
+      setLoading(false)
+    }
+  }, [session, questionId, code, language])
+
+  // Live countdown timer + auto-submit on expiry
+  useEffect(() => {
+    if (!session) return
+    const tick = () => {
+      const remaining = Math.max(0, Math.floor((new Date(session.expires_at).getTime() - Date.now()) / 1000))
+      setTimeLeftSecs(remaining)
+      if (remaining === 0 && !autoSubmittedRef.current && !submission) {
+        autoSubmittedRef.current = true
+        handleSubmit()
+      }
+    }
+    tick()
+    timerRef.current = setInterval(tick, 1000)
+    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+  }, [session, submission, handleSubmit])
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60).toString().padStart(2, '0')
+    const s = (secs % 60).toString().padStart(2, '0')
+    return `${m}:${s}`
+  }
+
   const handleStartExam = async () => {
     if (!examId) return
     setLoading(true)
@@ -63,23 +102,6 @@ export default function ExamView() {
     }
   }
 
-  const handleSubmit = async () => {
-    if (!session || !questionId) return
-    setLoading(true)
-    try {
-      const res = await submissionsApi.submit(questionId, code, language)
-      setSubmission(res.data)
-    } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-      setError(detail ?? 'Submit failed')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const timeLeft = session
-    ? Math.max(0, Math.floor((new Date(session.expires_at).getTime() - Date.now()) / 1000 / 60))
-    : null
 
   if (!session) {
     return (
@@ -106,8 +128,8 @@ export default function ExamView() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{exam?.title ?? 'Exam in Progress'}</h1>
-        <div className="text-sm font-medium text-red-600">
-          Time remaining: ~{timeLeft} min
+        <div className={`text-sm font-medium ${timeLeftSecs !== null && timeLeftSecs < 300 ? 'text-red-600' : 'text-gray-700'}`}>
+          Time remaining: {timeLeftSecs !== null ? formatTime(timeLeftSecs) : '--:--'}
         </div>
       </div>
       {error && <div className="text-red-600 bg-red-50 p-2 rounded text-sm">{error}</div>}

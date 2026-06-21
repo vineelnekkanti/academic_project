@@ -16,51 +16,83 @@ export default function Login() {
     try {
       await login(email, password)
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-      setError(msg ?? 'Login failed. Please check your credentials.')
+      const data = (err as { response?: { data?: { detail?: unknown; message?: string } } })?.response?.data
+      const detail = data?.detail
+      const msg = Array.isArray(detail)
+        ? detail.map((d: unknown) => (d as { msg?: string })?.msg ?? String(d)).join('; ')
+        : typeof detail === 'string' ? detail : (data?.message ?? 'Login failed. Please check your credentials.')
+      setError(msg)
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-md w-full max-w-sm space-y-4">
-        <h1 className="text-2xl font-bold text-center text-blue-700">AcademiCode</h1>
-        <h2 className="text-lg font-semibold text-center text-gray-700">Sign In</h2>
-        {error && <p className="text-red-600 text-sm bg-red-50 p-2 rounded">{error}</p>}
-        <div>
-          <label className="block text-sm font-medium mb-1">Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+    <div
+      className="min-h-screen flex items-center justify-center p-4"
+      style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #4F46E5 50%, #06B6D4 100%)' }}
+    >
+      <div className="w-full max-w-sm">
+        {/* Logo */}
+        <div className="text-center mb-8">
+          <div className="text-5xl mb-3">⚡</div>
+          <h1 className="text-3xl font-bold text-white">AcademiCode</h1>
+          <p className="text-white/70 text-sm mt-1">Your AI-powered learning platform</p>
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-700 text-white py-2 rounded font-semibold hover:bg-blue-800 disabled:opacity-60"
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-2xl shadow-2xl p-8 space-y-5"
         >
-          {loading ? 'Signing in...' : 'Sign In'}
-        </button>
-        <p className="text-sm text-center text-gray-500">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-blue-600 hover:underline">Register</Link>
-        </p>
-      </form>
+          <h2 className="text-xl font-bold text-gray-800">Welcome back</h2>
+
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="you@university.edu"
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="••••••••"
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 disabled:opacity-60 transition-all shadow-lg"
+            style={{ background: 'linear-gradient(90deg, #7C3AED, #4F46E5)' }}
+          >
+            {loading ? 'Signing in…' : 'Sign In →'}
+          </button>
+
+          <p className="text-sm text-center text-gray-500">
+            New here?{' '}
+            <Link to="/register" className="text-violet-600 font-semibold hover:underline">
+              Create account
+            </Link>
+          </p>
+        </form>
+      </div>
     </div>
   )
 }

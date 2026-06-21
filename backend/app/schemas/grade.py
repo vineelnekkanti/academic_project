@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 
 class GradeOut(BaseModel):
@@ -25,10 +25,11 @@ class GradeOverrideRequest(BaseModel):
     new_score: float
     reason: str  # Mandatory — no empty string allowed
 
-    def __init__(self, **data):
-        super().__init__(**data)
+    @model_validator(mode="after")
+    def reason_must_not_be_blank(self) -> "GradeOverrideRequest":
         if not self.reason or not self.reason.strip():
             raise ValueError("Override reason cannot be empty")
+        return self
 
 
 class GradeReleaseRequest(BaseModel):
@@ -63,9 +64,11 @@ class AppealResolveRequest(BaseModel):
 
 class HintRequest(BaseModel):
     question_id: uuid.UUID
+    course_id: uuid.UUID
     code_so_far: str | None = None
     error_message: str | None = None
     hint_number: int = 1  # 1, 2, or 3
+    is_exam: bool = False
 
 
 class HintResponse(BaseModel):

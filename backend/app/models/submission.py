@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime
 from enum import Enum
 from sqlalchemy import String, Text, Boolean, DateTime, Integer, Float, Enum as SAEnum, ForeignKey, JSON, Index
@@ -34,7 +34,7 @@ class Submission(Base):
     code: Mapped[str] = mapped_column(Text, nullable=False)
     language: Mapped[str] = mapped_column(String(10), nullable=False)
     attempt_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    state: Mapped[SubmissionState] = mapped_column(SAEnum(SubmissionState), default=SubmissionState.SUBMITTED, nullable=False)
+    state: Mapped[SubmissionState] = mapped_column(SAEnum(SubmissionState, native_enum=False, values_callable=lambda x: [e.value for e in x]), default=SubmissionState.SUBMITTED, nullable=False)
 
     # Execution results (stored after code run)
     execution_output: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -73,3 +73,5 @@ class ExamSession(Base):
     __table_args__ = (
         Index("ix_exam_sessions_exam_student", "exam_id", "student_id", unique=True),
     )
+
+

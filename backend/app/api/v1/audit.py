@@ -17,12 +17,12 @@ CurrentUser = Annotated[User, Depends(get_current_verified_user)]
 
 @router.get("/events")
 async def list_audit_events(
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
     course_id: uuid.UUID | None = Query(None),
     resource_type: str | None = Query(None),
     limit: int = Query(100, le=500),
     offset: int = Query(0),
-    current_user: CurrentUser = Depends(get_current_verified_user),
-    db: AsyncSession = Depends(get_db),
 ):
     """
     Retrieve audit log entries.

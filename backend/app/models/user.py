@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime
 from enum import Enum
 from sqlalchemy import String, Boolean, DateTime, Enum as SAEnum, ForeignKey, Index
@@ -22,7 +22,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     zid: Mapped[str | None] = mapped_column(String(20), nullable=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[UserRole] = mapped_column(SAEnum(UserRole), nullable=False, default=UserRole.STUDENT)
+    role: Mapped[UserRole] = mapped_column(SAEnum(UserRole, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False, default=UserRole.STUDENT)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     email_verification_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -57,3 +57,5 @@ class RefreshToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
     user: Mapped["User"] = relationship("User", back_populates="refresh_tokens")
+
+

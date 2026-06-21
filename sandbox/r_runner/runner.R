@@ -11,7 +11,19 @@ MAX_OUTPUT_CHARS <- 65536L
 #* @param stdin:str Input to supply via textConnection
 function(code = "", stdin = "") {
   tmp <- tempfile(fileext = ".R")
-  writeLines(code, tmp)
+
+  # If stdin is provided, prepend a textConnection assignment so the R code can
+  # call readLines(con) or scan(con, ...) to read input.
+  if (nchar(stdin) > 0) {
+    stdin_lines <- strsplit(stdin, "\n", fixed = TRUE)[[1]]
+    con_setup <- paste0(
+      'con <- textConnection(', deparse(stdin_lines), ')\n',
+      'on.exit(close(con), add = TRUE)\n'
+    )
+    writeLines(c(con_setup, code), tmp)
+  } else {
+    writeLines(code, tmp)
+  }
 
   start_time <- proc.time()[["elapsed"]]
 
@@ -65,5 +77,3 @@ function() {
   list(status = "ok")
 }
 
-pr <- plumb(file = sys.frame(1)$ofile)
-pr$run(host = "0.0.0.0", port = 8002)

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/auth'
 import { authApi } from '@/services/api'
@@ -6,15 +6,18 @@ import { authApi } from '@/services/api'
 export function useAuth() {
   const { accessToken, user, setUser, logout, isAuthenticated, setTokens } = useAuthStore()
   const navigate = useNavigate()
+  const [loading, setLoading] = useState(Boolean(accessToken && !user))
 
   useEffect(() => {
     if (accessToken && !user) {
+      setLoading(true)
       authApi.me()
         .then((res) => setUser(res.data))
         .catch(() => {
           logout()
           navigate('/login')
         })
+        .finally(() => setLoading(false))
     }
   }, [accessToken, user, setUser, logout, navigate])
 
@@ -35,5 +38,5 @@ export function useAuth() {
     navigate('/login')
   }
 
-  return { user, isAuthenticated: isAuthenticated(), login, register, signOut }
+  return { user, loading, isAuthenticated: isAuthenticated(), login, register, signOut }
 }

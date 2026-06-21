@@ -22,15 +22,15 @@ def upgrade() -> None:
         sa.Column('email', sa.String(320), unique=True, nullable=False),
         sa.Column('name', sa.String(255), nullable=False),
         sa.Column('zid', sa.String(20), nullable=True),
-        sa.Column('role', sa.String(30), nullable=False, server_default='STUDENT'),
+        sa.Column('role', sa.String(30), nullable=False, server_default='student'),
         sa.Column('hashed_password', sa.String(255), nullable=False),
+        sa.Column('is_active', sa.Boolean, nullable=False, server_default='true'),
         sa.Column('email_verified', sa.Boolean, nullable=False, server_default='false'),
-        sa.Column('email_verification_token', sa.String(128), nullable=True),
+        sa.Column('email_verification_token', sa.String(255), nullable=True),
         sa.Column('failed_login_attempts', sa.Integer, nullable=False, server_default='0'),
         sa.Column('locked_until', sa.DateTime(timezone=True), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
-        sa.Column('is_deleted', sa.Boolean, nullable=False, server_default='false'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_index('ix_users_email', 'users', ['email'])
 
@@ -221,10 +221,9 @@ def upgrade() -> None:
         sa.Column('ai_rationale', sa.Text, nullable=True),
         sa.Column('test_results', postgresql.JSONB, nullable=True),
         sa.Column('status', sa.String(30), nullable=False, server_default='PENDING'),
-        sa.Column('graded_by_model', sa.String(100), nullable=True),
-        sa.Column('reviewed_by_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('users.id'), nullable=True),
-        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column('graded_by_model', sa.String(50), nullable=True),
+        sa.Column('graded_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column('released_at', sa.DateTime(timezone=True), nullable=True),
     )
 
     # ── grade_components ─────────────────────────────────────────────────────
@@ -243,8 +242,8 @@ def upgrade() -> None:
     op.create_table(
         'grade_overrides',
         sa.Column('id', postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column('grade_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('grades.id', ondelete='CASCADE'), nullable=False),
-        sa.Column('overridden_by_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('users.id'), nullable=False),
+        sa.Column('grade_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('grades.id', ondelete='CASCADE'), nullable=False, unique=True),
+        sa.Column('actor_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('users.id', ondelete='RESTRICT'), nullable=False),
         sa.Column('old_score', sa.Float, nullable=False),
         sa.Column('new_score', sa.Float, nullable=False),
         sa.Column('reason', sa.Text, nullable=False),
@@ -257,9 +256,8 @@ def upgrade() -> None:
         sa.Column('id', postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column('grade_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('grades.id', ondelete='CASCADE'), nullable=False, unique=True),
         sa.Column('auto_feedback', sa.Text, nullable=True),
-        sa.Column('instructor_feedback', sa.Text, nullable=True),
+        sa.Column('manual_comment', sa.Text, nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
 
     # ── appeals ──────────────────────────────────────────────────────────────
@@ -270,11 +268,12 @@ def upgrade() -> None:
         sa.Column('student_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('users.id'), nullable=False),
         sa.Column('reason', sa.Text, nullable=False),
         sa.Column('evidence_code', sa.Text, nullable=True),
-        sa.Column('status', sa.String(30), nullable=False, server_default='OPEN'),
+        sa.Column('status', sa.String(30), nullable=False, server_default='submitted'),
         sa.Column('adjusted_score', sa.Float, nullable=True),
-        sa.Column('resolved_by_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('users.id'), nullable=True),
-        sa.Column('resolution_notes', sa.Text, nullable=True),
-        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column('reviewer_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('users.id'), nullable=True),
+        sa.Column('resolution_note', sa.Text, nullable=True),
+        sa.Column('submitted_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column('resolved_at', sa.DateTime(timezone=True), nullable=True),
     )
 
     # ── audit_events ─────────────────────────────────────────────────────────
@@ -289,6 +288,7 @@ def upgrade() -> None:
         sa.Column('ip_hash', sa.String(64), nullable=True),
         sa.Column('before_snapshot', postgresql.JSONB, nullable=True),
         sa.Column('after_snapshot', postgresql.JSONB, nullable=True),
+        sa.Column('reason', sa.Text, nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_index('ix_audit_events_course_id', 'audit_events', ['course_id'])

@@ -24,9 +24,9 @@ CurrentUser = Annotated[User, Depends(get_current_verified_user)]
 @router.get("/courses/{course_id}/summary")
 async def course_grade_summary(
     course_id: uuid.UUID,
-    assignment_id: uuid.UUID | None = Query(None),
-    current_user: CurrentUser = Depends(get_current_verified_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    assignment_id: uuid.UUID | None = Query(None),
 ):
     """Return aggregate stats (mean, median, std-dev) for all released grades."""
     await assert_course_access(course_id, current_user, db)
@@ -64,9 +64,9 @@ async def course_grade_summary(
 @router.get("/courses/{course_id}/grades.csv")
 async def export_grades_csv(
     course_id: uuid.UUID,
-    assignment_id: uuid.UUID | None = Query(None),
-    current_user: CurrentUser = Depends(get_current_verified_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    assignment_id: uuid.UUID | None = Query(None),
 ):
     """Export all released grades as a downloadable CSV."""
     await assert_course_access(course_id, current_user, db)
@@ -96,7 +96,7 @@ async def export_grades_csv(
             grade.max_score,
             round(grade.confidence, 3) if grade.confidence else "",
             submission.is_late,
-            grade.created_at.isoformat() if grade.created_at else "",
+            grade.graded_at.isoformat() if grade.graded_at else "",
         ])
 
     output.seek(0)

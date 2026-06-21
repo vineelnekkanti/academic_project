@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime
 from enum import Enum
 from sqlalchemy import String, Text, Boolean, DateTime, Integer, Float, Enum as SAEnum, ForeignKey, JSON, Index
@@ -29,7 +29,7 @@ class Assignment(Base):
     course_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    status: Mapped[AssignmentStatus] = mapped_column(SAEnum(AssignmentStatus), default=AssignmentStatus.DRAFT, nullable=False)
+    status: Mapped[AssignmentStatus] = mapped_column(SAEnum(AssignmentStatus, native_enum=False, values_callable=lambda x: [e.value for e in x]), default=AssignmentStatus.DRAFT, nullable=False)
     available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     max_attempts: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
@@ -53,7 +53,7 @@ class Exam(Base):
     course_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    status: Mapped[AssignmentStatus] = mapped_column(SAEnum(AssignmentStatus), default=AssignmentStatus.DRAFT, nullable=False)
+    status: Mapped[AssignmentStatus] = mapped_column(SAEnum(AssignmentStatus, native_enum=False, values_callable=lambda x: [e.value for e in x]), default=AssignmentStatus.DRAFT, nullable=False)
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
@@ -83,7 +83,7 @@ class Question(Base):
     exam_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("exams.id", ondelete="CASCADE"), nullable=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    question_type: Mapped[QuestionType] = mapped_column(SAEnum(QuestionType), nullable=False, default=QuestionType.CODE)
+    question_type: Mapped[QuestionType] = mapped_column(SAEnum(QuestionType, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False, default=QuestionType.CODE)
     language: Mapped[str] = mapped_column(String(10), default="python", nullable=False)
     starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     points: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
@@ -121,7 +121,6 @@ class Rubric(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     deterministic_weight: Mapped[float] = mapped_column(Float, default=0.6, nullable=False)
     ai_weight: Mapped[float] = mapped_column(Float, default=0.4, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
     assignment: Mapped["Assignment | None"] = relationship("Assignment", back_populates="rubric")
     exam: Mapped["Exam | None"] = relationship("Exam", back_populates="rubric")
@@ -140,3 +139,5 @@ class RubricCriterion(Base):
     order_index: Mapped[int] = mapped_column(Integer, default=0)
 
     rubric: Mapped["Rubric"] = relationship("Rubric", back_populates="criteria")
+
+
